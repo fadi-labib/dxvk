@@ -166,10 +166,13 @@ else
   dxvk_name_prefix = 'dxvk_'
   dxvk_pkg_prefix = 'dxvk-'
 
-  link_args += [
-    '-static-libgcc',
-    '-static-libstdc++',
-  ]
+  # GeneralsX @build FadiLabib 06/07/2026 - Android: do NOT statically link
+  # libstdc++. A DXVK .so that embeds its own libc++/libc++abi gets its own
+  # type_info, so a DxvkError thrown here would not match std::exception in
+  # libmain.so and the real Vulkan error is swallowed by catch(...). Without
+  # -static-libstdc++ the NDK clang links the shared libc++_shared.so (which
+  # libmain.so also uses via ANDROID_STL=c++_shared), letting exceptions/RTTI
+  # cross the .so boundary. macOS/iOS keep static (this patch is Android-only).
 endif
 
 dxvk_include_path = include_directories(dxvk_include_dirs)

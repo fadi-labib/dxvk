@@ -16,6 +16,11 @@ SDL_PROC(bool, SDL_SetWindowFullscreenMode, (SDL_Window*, const SDL_DisplayMode*
 SDL_PROC(char const* const*, SDL_Vulkan_GetInstanceExtensions, (Uint32*))
 SDL_PROC(bool, SDL_Vulkan_CreateSurface, (SDL_Window*, VkInstance, const VkAllocationCallbacks*, VkSurfaceKHR*))
 SDL_PROC(bool, SDL_Vulkan_LoadLibrary, (const char*))
+// GeneralsX @android FadiLabib 07/07/2026 - Android surface creation goes through
+// DXVK's own (Turnip/adrenotools) Vulkan loader, not SDL's separately-loaded stock
+// libvulkan (see createSurface). We fetch the ANativeWindow* from these SDL props.
+SDL_PROC(SDL_PropertiesID, SDL_GetWindowProperties, (SDL_Window*))
+SDL_PROC(void*, SDL_GetPointerProperty, (SDL_PropertiesID, const char*, void*))
 SDL_PROC(void, SDL_free, (void*))
 SDL_PROC(bool, SDL_InitSubSystem, (SDL_InitFlags))
 SDL_PROC(void, SDL_QuitSubSystem, (SDL_InitFlags))

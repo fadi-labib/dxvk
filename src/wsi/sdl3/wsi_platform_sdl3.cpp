@@ -15,6 +15,12 @@ namespace dxvk::wsi {
         "SDL3.dll"
 #elif defined(__APPLE__)
         "libSDL3.0.dylib"
+// GeneralsX @android FadiLabib 07/07/2026 - Android strips the version suffix:
+// jniLibs ship an UNVERSIONED libSDL3.so (package script removes .so.*), so the
+// versioned libSDL3.so.0 dlopen fails ("Failed to load SDL3 DLL"). Load the
+// unversioned soname on Android.
+#elif defined(__ANDROID__)
+        "libSDL3.so"
 #else
         "libSDL3.so.0"
 #endif
