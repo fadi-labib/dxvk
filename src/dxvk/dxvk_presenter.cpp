@@ -7,6 +7,21 @@
 
 namespace dxvk {
 
+  // GeneralsX @patch KLCLAU 08/31/2026 — On Android the display surface
+  // is portrait-native while the game renders landscape, so currentTransform is a
+  // 90/270-degree rotation the swapchain's preTransform never matches. Every
+  // acquire/present then returns VK_SUBOPTIMAL_KHR and the presenter recreates the
+  // swapchain on every single frame (hundreds of "recreating swapchain" logs,
+  // wasted GPU). The acquired image is fully usable and the compositor does the
+  // rotation for free, so treat SUBOPTIMAL as success for the recreate decision.
+  static inline bool presenterResultOk(VkResult r) {
+#if defined(__ANDROID__)
+    return r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR;
+#else
+    return r == VK_SUCCESS;
+#endif
+  }
+
   const std::array<std::pair<VkColorSpaceKHR, VkColorSpaceKHR>, 2> Presenter::s_colorSpaceFallbacks = {{
     { VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT, VK_COLOR_SPACE_HDR10_ST2084_EXT },
 
@@ -106,13 +121,13 @@ namespace dxvk {
 
     // This is a normal occurence, but may be useful for
     // debugging purposes in case WSI goes wrong somehow.
-    if (m_acquireStatus != VK_SUCCESS && m_swapchain)
+    if (!presenterResultOk(m_acquireStatus) && m_swapchain)
       Logger::info(str::format("Presenter: Got ", m_acquireStatus, ", recreating swapchain"));
 
     // If the swap chain is out of date, recreate it and retry. It
     // is possible that we do not get a new swap chain here, e.g.
     // because the window is minimized.
-    if (m_acquireStatus != VK_SUCCESS || !m_swapchain) {
+    if (!presenterResultOk(m_acquireStatus) || !m_swapchain) {
       VkResult vr = recreateSwapChain();
 
       if (vr == VK_NOT_READY && hasSwapchain)
@@ -232,7 +247,8 @@ namespace dxvk {
 
     // On a successful present, try to acquire next image already, in
     // order to hide potential delays from the application thread.
-    if (status == VK_SUCCESS) {
+    // (SUBOPTIMAL counts as success on Android — see presenterResultOk.)
+    if (presenterResultOk(status)) {
       PresenterSync& nextSync = m_semaphores.at(m_frameIndex);
       waitForSwapchainFence(nextSync);
 
@@ -245,7 +261,7 @@ namespace dxvk {
     // There is no guarantee that suboptimal state is returned by both functions.
     std::lock_guard lock(m_surfaceMutex);
 
-    if (status != VK_SUCCESS) {
+    if (!presenterResultOk(status)) {
       Logger::info(str::format("Presenter: Got ", status, ", recreating swapchain"));
 
       m_dirtySwapchain = true;
